@@ -1,0 +1,4 @@
+Training: 512; Testing: 171
+Accuracy: 97.08%
+[[106   5]
+ [  0  60]]
