@@ -2,6 +2,10 @@
 
 An MLOps assignment. An **XGBoost** classifier predicts whether a breast tumour is **benign** or **malignant** from nine cytology scores. The model is served by a **Flask** web app, tested and deployed by **GitHub Actions**, and hosted on **Heroku**.
 
+- **Live app:** https://breast-cancer-roland-a34a737f3d1b.herokuapp.com/
+- **Repository:** https://github.com/rolandlino12/breast-cancer-app
+- **Heroku app name:** `breast-cancer-roland`
+
 > Educational demonstration only. Not for clinical diagnosis. Do not enter identifying patient information.
 
 ## Dataset
@@ -96,9 +100,28 @@ Setup steps:
 4. Watch the **Actions** tab. Then open the Heroku app URL and test the benign and malignant inputs.
 5. If anything fails, check the Actions logs and `heroku logs --tail --app YOUR_APP_NAME`. See `troubleshooting.md`.
 
-## Known issues
-- **Heroku slug size:** on Linux, `xgboost` 3.x also installs `nvidia-nccl-cu12`, a large GPU library this app doesn't use. This can push the Heroku slug close to or over its size limit. If the build fails for that reason, replace `xgboost==3.1.3` with `xgboost-cpu==3.1.3` in `requirements.txt`. It is the same XGBoost algorithm and API, built without GPU support.
+## Deployment results
+| Item | Result |
+|---|---|
+| Deployed commit | `82147b2` |
+| GitHub Actions overall | Success (reported total duration 2 min 18 s) |
+| `test` job | Passed in 35 s (Ubuntu, Python 3.13) |
+| `deploy` job | Passed in 2 min 10 s, after the fix described in `troubleshooting.md` §5 |
+| Production `/health` | `{"status":"ok"}`, HTTP 200 |
+
+### Production testing (live Heroku app)
+| Test | Result |
+|---|---|
+| Home page | Displays all nine input fields (browser) |
+| All nine inputs = 1 | **Benign** ✅ (browser) |
+| All nine inputs = 10 | **Malignant** ✅ (browser) |
+| `GET /health` | `{"status":"ok"}`, HTTP 200 (curl) |
+
+## Known issues (non-blocking)
+- **Node.js 20 deprecation warning in GitHub Actions:** `actions/checkout@v4` targets Node.js 20, which GitHub has deprecated, so the runner forces it to run on Node.js 24. The workflow still succeeds. See `troubleshooting.md` §6.
+- **XGBoost GPU dependency:** on Linux, `xgboost` 3.x also installs `nvidia-nccl-cu12`, which this app doesn't use. The deployment succeeded with it included. If the Heroku slug ever becomes too large, `xgboost-cpu==3.1.3` is the same algorithm without GPU support.
 
 ## Verification status
-- Verified locally on macOS 14.4 (arm64) with Python 3.13.18: dependencies installed, model retrained (97.08%), 4/4 tests passed, Flask app tested in the browser.
-- Not yet pushed to GitHub or deployed to Heroku.
+- **Local:** macOS 14.4 (arm64), Python 3.13.18. Model retrained (97.08%), 4/4 tests passed, Flask app tested in the browser.
+- **CI:** GitHub Actions test and deploy jobs passed for commit `82147b2`.
+- **Production:** the live Heroku app was tested in the browser (Benign and Malignant both correct), and `/health` returns OK.

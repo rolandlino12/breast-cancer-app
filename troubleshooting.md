@@ -43,8 +43,23 @@ ln -sf "$PWD/.venv/lib/python3.13/site-packages/sklearn/.dylibs/libomp.dylib" \
 
 ---
 
+## 5. Heroku deploy failed: `No such app as breast-cancer-roland.` / `Process completed with exit code 128.`
+**Where:** the `deploy` job in GitHub Actions, at the step "Deploy using Heroku Git" (commit `82147b2`)
+**Cause:** the workflow pushes to `https://git.heroku.com/${HEROKU_APP_NAME}.git`. No Heroku app existed with the exact name stored in the GitHub repository variable `HEROKU_APP_NAME` (`breast-cancer-roland`), so the git push was rejected. Exit code 128 is git's fatal-error code.
+**Fix:** recreated the Heroku application using the exact name configured in `HEROKU_APP_NAME`, then re-ran the failed deploy job from GitHub Actions. The deployment succeeded (deploy job 2 min 10 s, workflow status Success). No code or workflow changes were needed.
+**Lesson:** the Heroku app name and the `HEROKU_APP_NAME` variable must match exactly. Heroku's web URL contains a random suffix (`breast-cancer-roland-a34a737f3d1b.herokuapp.com`), but the git remote uses the plain app name.
+
+## 6. Node.js 20 deprecation warning (non-blocking)
+Exact annotation text from the GitHub Actions run:
+> Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
+**Impact:** none. All steps run and the workflow succeeds.
+**Status:** left unchanged on purpose, to keep the working CI/CD configuration. Possible future fix: move to newer action versions that target Node.js 24 (e.g. `actions/checkout@v5`, `actions/setup-python@v6`), then confirm CI still passes.
+
+---
+
 ## Deployment checklist (if GitHub Actions or Heroku fails)
-- GitHub secret `HEROKU_API_KEY` and variable `HEROKU_APP_NAME` exist and are correct.
+- GitHub secret `HEROKU_API_KEY` and variable `HEROKU_APP_NAME` exist, and the app name matches the Heroku app exactly.
 - The Heroku app uses the Python buildpack. Python 3.13 is selected through `.python-version`.
-- Slug size: on Linux, `xgboost` also installs `nvidia-nccl-cu12` (a large GPU library). If the build fails because the slug is too large, see the README's Known issues section.
+- The web dyno is running (Heroku dashboard, Resources tab).
 - Read the logs: GitHub Actions job logs and `heroku logs --tail --app YOUR_APP_NAME`.
